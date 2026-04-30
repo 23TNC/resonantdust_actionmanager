@@ -1,0 +1,35 @@
+networks:
+  # Shared network both spacetime and simulation join.
+  # Create it once manually: docker network create resonantdust
+  resonantdust:
+    external: true
+
+services:
+  run:
+    image: clockworklabs/spacetime:latest
+    networks:
+      - resonantdust
+    volumes:
+      - cargo-target:/app/target
+    environment:
+      RUST_LOG: info
+      # "start" is the service name in ../spacetime/compose.yml
+      SPACETIME_URI: ws://start:3000
+      SPACETIME_MODULE: resonantdust-dev
+    restart: on-failure
+    entrypoint: ["/app/target/release/actionmanager"]
+
+  build:
+    image: clockworklabs/spacetime:latest
+    entrypoint: ["cargo"]
+    user: root
+    volumes:
+      - .:/app
+      - cargo-cache:/root/.cargo/registry
+      - cargo-target:/app/target
+    working_dir: /app
+    command: build --release
+
+volumes:
+  cargo-cache:
+  cargo-target:
